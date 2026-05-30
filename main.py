@@ -1,32 +1,57 @@
 import asyncio
 import time
+import requests
+import aiohttp
 
-async def async_sleep():
-    print("Sleeping for 2 seconds...")
-    await asyncio.sleep(2)
-    print("Done sleeping!")
+async def get_url_response(url):
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as response:
+            return await response.text()
 
-async def print_hello():
-    print("Hello, World!")
 
-async def return_hello():
-     print("Hello, Again!!")
-    #  return "Hello, World!"
+
 
 async def main():
-    start_time = time.time()
-    # task = asyncio.create_task(async_sleep())
-    # await async_sleep()
-    # await task
-    # await print_hello()
-    # result = await return_hello()
-    # print(f"Result from return_hello: {result}")
+    urls = ['https://google.com',
+            'https://wikipedia.org/wiki/Concurrency',
+            'https://python.org',
+            'https://pypi.org/project/requests/',
+            'https://docs.python.org/3/library/asyncio-task.html',
+            'https://www.apple.com/',
+            'https://medium.com']
 
-    await asyncio.gather(async_sleep(), print_hello(), return_hello()) ## Gathers multiple coroutines and runs them concurrently
+    start = time.time()
+    sync_text_response = []
+    for url in urls:
+        sync_text_response.append(requests.get(url).text)
 
-    print(f"Total time taken: {time.time() - start_time:.2f} seconds")
+    end_time = time.time()
+    print('Requests time:', end_time - start)
 
-if __name__ == "__main__":
+    start = time.time()
+    tasks = []
+    for url in urls:
+        tasks.append(asyncio.create_task(get_url_response(url)))
+
+    async_text_response = await asyncio.gather(*tasks)
+
+    end_time = time.time()
+    print('Async requests time:', end_time - start)
+
+
+
+if __name__ == '__main__':
     asyncio.run(main())
 
+
+#########
+# not concurrent below:
+# for url in urls:  
+#     await fetch(url)
+
+# # to make it concurrent:
+
+# tasks = [fetch(url) for url in urls]
+
+# await asyncio.gather(*tasks)
 
