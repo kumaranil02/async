@@ -1,57 +1,31 @@
 import asyncio
-import time
-import requests
-import aiohttp
 
-async def get_url_response(url):
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            return await response.text()
-
-
-
+async def async_sleep(duration):
+    print("Sleeping...")
+    await asyncio.sleep(duration)
+    print("Awake!")
+    return duration
 
 async def main():
-    urls = ['https://google.com',
-            'https://wikipedia.org/wiki/Concurrency',
-            'https://python.org',
-            'https://pypi.org/project/requests/',
-            'https://docs.python.org/3/library/asyncio-task.html',
-            'https://www.apple.com/',
-            'https://medium.com']
+    pending = set()
+    for i in range(1,11):
+        pending.add(asyncio.create_task(async_sleep(i)))
 
-    start = time.time()
-    sync_text_response = []
-    for url in urls:
-        sync_text_response.append(requests.get(url).text)
+    add_task = True
 
-    end_time = time.time()
-    print('Requests time:', end_time - start)
+    while len(pending) > 0:
+        # we can add timeout to wait for tasks to complete, or specify 
+        # return_when to return when the first task is completed
+        done, pending = await asyncio.wait(pending, timeout=2)#return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            print(await task)
+            print(f"Task completed with result: {task.result()}")
+        
+        if add_task:
+            new_task = asyncio.create_task(async_sleep(1))
+            pending.add(new_task)
+            print("Added a new task.")
+            add_task = False
 
-    start = time.time()
-    tasks = []
-    for url in urls:
-        tasks.append(asyncio.create_task(get_url_response(url)))
-
-    async_text_response = await asyncio.gather(*tasks)
-
-    end_time = time.time()
-    print('Async requests time:', end_time - start)
-
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     asyncio.run(main())
-
-
-#########
-# not concurrent below:
-# for url in urls:  
-#     await fetch(url)
-
-# # to make it concurrent:
-
-# tasks = [fetch(url) for url in urls]
-
-# await asyncio.gather(*tasks)
-
